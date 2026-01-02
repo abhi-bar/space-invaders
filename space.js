@@ -1,8 +1,37 @@
-import { Bot } from "./bot.js";
+// import { Bot } from "./bot.js";
+
+class Bot {
+    constructor({
+        shape,
+        health = 100,
+        accelaration = 1,
+        direction = "left",
+        position = { x: 0, y: 0 },
+    }) {
+        this._shape = shape;
+        this.health = health;
+        this.accelaration = accelaration;
+        this.direction = direction;
+        this.position = position;
+    }
+
+    // GET
+    get shape() {
+        return this._shape;
+    }
+
+    // SET
+    set shape(value) {
+        if (!value) {
+            throw new Error("Shape cannot be empty");
+        }
+        this._shape = value;
+    }
+}
 
 // crete a 2*2 grid
 // Initialization
-const matrix = Array.from({ length: 5 }, () =>
+const matrix = Array.from({ length: 20 }, () =>
     Array.from({ length: 16 }, () => new Bot({ shape: "-" }))
 );
 
@@ -28,22 +57,32 @@ for (let i = 0; i < 5; i++) {
 let gameOver = false;
 
 let direction = "left";
-let accelarationms = 1000;
+let accelarationms = 1500;
 
 let count = 400;
 
 function run(grid) {
-
     // for each call print once
-    for (let i = 0; i < 5; i++) {
-        matrix[i].map((bot) => {
-            process.stdout.write(` ${bot.shape} `);
+    // for (let i = 0; i < matrix.length; i++) {
+    //     matrix[i].map((bot) => {
+    //         process.stdout.write(` ${bot.shape} `);
+    //     });
+    //     console.log("");
+    // }
+
+    for (let i = 0; i < matrix.length; i++) {
+        let row = "";
+
+        matrix[i].forEach((bot) => {
+            row += ` ${bot.shape} `;
         });
-        console.log("");
+
+        console.log(row);
     }
 
+
     count--;
-    console.log(count)
+    console.log(count);
 
     accelarationms = calculateAcc(accelarationms);
     direction = calculateDirection(grid);
@@ -56,28 +95,28 @@ function run(grid) {
 
     // internalRun(grid, direction)
 
-    if(count>0){
-        setTimeout(()=>run(grid), accelarationms);
+    if (count > 0) {
+        setTimeout(() => run(grid), accelarationms);
     }
 }
 
-
 // Run this
 async function internalRun(grid, direction) {
-    if(direction=="left"){
+    if (direction == "left") {
         // left shift
-        leftShift(grid)
-    }
-    else{
+        leftShift(grid);
+    } else {
         // right shift
-        rightShift(grid)
+        rightShift(grid);
     }
 }
 
 // Calculate Accelaration
-function calculateAcc(accelaration) {
-    // set a max (since too much accelaration will make it not work correctly)
-    return accelaration - 0.05*accelaration;
+function calculateAcc(accelaration, grid) {
+    // Calculate acc based on no of blocks left
+
+    // set a limit (since too much accelaration will make it not work correctly)
+    return accelaration > 700 ? accelaration * 0.95 : accelaration;
 }
 
 // Calculate Direction
@@ -132,27 +171,71 @@ function rightMost(grid) {
     return position == 15;
 }
 
-
-// funtion to left shift element 
-function leftShift(grid){
-    for(let i=0; i<grid.length;i++){
-        for(let j=0;j<grid[0].length-1;j++){
-            grid[i][j].shape = grid[i][j+1].shape;
+// funtion to left shift element
+function leftShift(grid) {
+    // limiting the movement for only bots
+    for (let i = 0; i < 5; i++) {
+        for (let j = 0; j < grid[0].length - 1; j++) {
+            grid[i][j].shape = grid[i][j + 1].shape;
         }
-        grid[i][grid[0].length-1].shape = "-"
+        grid[i][grid[0].length - 1].shape = "-";
     }
 }
 
-
-
-// funtion to right shift element 
-function rightShift(grid){
-    for(let i=0; i<grid.length;i++){
-        for(let j=grid[0].length-1;j>0;j--){
-            grid[i][j].shape = grid[i][j-1].shape;
+// funtion to right shift element
+function rightShift(grid) {
+    for (let i = 0; i < 5; i++) {
+        for (let j = grid[0].length - 1; j > 0; j--) {
+            grid[i][j].shape = grid[i][j - 1].shape;
         }
-        grid[i][0].shape = "-"
+        grid[i][0].shape = "-";
     }
 }
 
+// Player position
+// row , col
+let player = 8;
+
+function establishPlayer(grid) {
+    let x = grid.length-1;
+    let y = player - 1;
+    console.log(x, " ", y);
+    grid[x][y].shape = "🍑";
+}
+
+function mvRight(grid) {
+    if (player < grid[0].length - 1) {
+        let x = grid.length-1;
+        let currentLocation  = player;
+        player = player + 1;
+
+        grid[x][player].shape = "🍑";
+        grid[x][currentLocation].shape = "-";        
+    }
+}
+
+function mvLeft(grid) {
+    if (player > 0) {
+        let x = grid.length-1;
+        let currentLocation = player;
+        player = player - 1
+
+        grid[x][player].shape = "🍑";
+        grid[x][currentLocation].shape = "-";
+    }
+}
+
+// Move the player to either left or right
+document.addEventListener("keyup", (evt)=>{
+    if(evt.key === "A" || evt.key === "a" ){
+        // move player left
+        mvLeft(matrix)
+    }
+    if(evt.key === "D" || evt.key === "d"){
+        // move player right
+        mvRight(matrix)
+    }
+})
+
+establishPlayer(matrix);
 run(matrix);
